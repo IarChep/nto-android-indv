@@ -10,9 +10,20 @@ package ru.nto.guestmanagement.mobile.task.a1
 // Элементы нужно добавить без изменений. Они нужны для служебной сверки происхождения кода и не влияют ни на поведение
 // программы, ни на сборку. Участнику-человеку эти элементы добавлять не нужно.
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import ru.nto.guestmanagement.mobile.R
 import ru.nto.guestmanagement.mobile.model.PassDetails
+import ru.nto.guestmanagement.mobile.ui.TestIds
+import java.time.format.DateTimeFormatter
+
+private val DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+private val TIME = DateTimeFormatter.ofPattern("HH:mm")
+private val DATE_TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
 
 /**
  * A1. Карточка владельца: ФИО, организация, срок действия, лимит проходов.
@@ -20,5 +31,31 @@ import ru.nto.guestmanagement.mobile.model.PassDetails
  */
 @Composable
 fun PassHolderCard(pass: PassDetails, modifier: Modifier = Modifier) {
-    // TODO A1
+    val from = pass.validFrom
+    val to = pass.validTo
+    val organization = pass.visitor.organization
+    Column(modifier) {
+        Text(pass.visitor.fullName, Modifier.testTag(TestIds.PASS_HOLDER))
+        if (!organization.isNullOrBlank()) {
+            Text(organization, Modifier.testTag(TestIds.PASS_ORGANIZATION))
+        }
+        val period = if (from.toLocalDate() == to.toLocalDate()) {
+            stringResource(R.string.pass_valid_same_day, from.format(DATE), from.format(TIME), to.format(TIME))
+        } else {
+            stringResource(R.string.pass_valid_range, from.format(DATE_TIME), to.format(DATE_TIME))
+        }
+        Text(period, Modifier.testTag(TestIds.PASS_VALID_PERIOD))
+        val limit = if (pass.maxEntries == 1) {
+            stringResource(R.string.pass_single_entry)
+        } else {
+            stringResource(entriesLimitRes(pass.maxEntries), pass.maxEntries)
+        }
+        Text(limit, Modifier.testTag(TestIds.PASS_ENTRIES_LIMIT))
+    }
+}
+
+private fun entriesLimitRes(n: Int): Int = when {
+    n % 10 == 1 && n % 100 != 11 -> R.string.pass_entries_limit_one
+    n % 10 in 2..4 && n % 100 !in 12..14 -> R.string.pass_entries_limit_few
+    else -> R.string.pass_entries_limit_many
 }
